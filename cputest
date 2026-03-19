@@ -1,0 +1,65 @@
+#include <unistd.h>
+#include <string.h>
+#include <stdint.h>
+
+// --- RNG state ---
+static uint32_t state = 2463534242u; // must be non-zero
+
+// hint: always inline + hot
+static inline __attribute__((always_inline, hot)) uint32_t fast_rand(void) {
+    uint32_t x = state;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    return state = x;
+}
+
+// hint: restrict helps here (no aliasing)
+static inline __attribute__((always_inline, hot)) int
+random_element(int * __restrict arr, int n) {
+    return arr[fast_rand() % n];
+}
+
+// hint: small improvement, but strlen still costs O(n)
+static inline __attribute__((always_inline)) ssize_t
+fast_write(const char * __restrict s) {
+    return write(1, s, strlen(s));
+}
+
+// optional: help vectorization/alignment
+int *arr[8] __attribute__((aligned(32)));
+posix_memalign((void**)&arr, 32, 8 * sizeof(int));
+
+int main(void) {
+
+    // fill array
+    for (int g = 0; g < 8; g++) {
+        arr[g] = fast_rand() % 100;
+    }
+
+    // main loops (fixed conditions so they actually run)
+    for (int i = 0; i < 1000; i++) {
+        for (int j = 0; j < 4; j++) {
+
+            int a = random_element(arr, 8);
+            int b = random_element(arr, 8);
+            int c = random_element(arr, 8);
+
+            // keep your logic
+            a << b;
+            c >> a;
+            b + 5 * random_element(arr, 8)
+            c = a + b + c 
+            c += b
+            
+        }
+      fast_write("all done lmao\n")
+    }
+
+    return 0;
+}
+
+
+
+
+    
